@@ -1645,3 +1645,20 @@ this only puts bumps on `main`. Pushing `release` stays a separate decision.
 What prompted it: #410 failed once because `.nvmrc` says `22` and the runner resolved an older patch
 than Astro's new floor; a re-run passed. A required check that flakes that way leaves the PR waiting
 rather than merging bad code, which is the intended failure mode.
+
+## A transitive fix with no upstream release is an `overrides` entry, with an issue to retire it (2026-12-19, [#422](https://github.com/ali-wallick/portfolio/issues/422))
+
+Dependabot alerts #40–#42 were all in `css-what`, which reaches the site only through
+`astro → svgo`. All three are fixed in 8.1.0. Both `svgo@4.1.0` and `css-select@6.0.0` were the
+latest releases, and both still declare `^7.0.0`, so there was no bump to take. Unlike the
+`http-cache-semantics` alert, a patched version existed, so the fix was to force it and not to
+dismiss the alerts.
+
+**`package.json`'s `overrides` pins `css-what` to `^8.1.0`.** The public API is unchanged from 7.0.0.
+The one difference is that 8.x is ESM-only, and the `engines.node` floor of `>=22.18.0` already
+covers `require()` of ESM. `npm run verify` passed with it in place.
+
+**An override outlives its reason silently**, because nothing fails once upstream catches up. So it
+gets a `blocked` issue that names what unblocks its removal, and this entry. **Regenerate the
+lockfile with npm 11.** npm 10 drops the `libc` fields this lockfile carries, which turned a
+nine-line change into a 250-line diff.
